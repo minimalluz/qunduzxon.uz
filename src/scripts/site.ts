@@ -79,7 +79,28 @@ const io = new IntersectionObserver(
 $$('[data-reveal], [data-count]').forEach((el) => io.observe(el));
 
 /* ---------- Audio pleer: bittasi yoqilsa boshqasi to'xtaydi ---------- */
+// data-audio-long (radio arxivi): "o'tgan / jami" vaqt, ±15 s tugmalari, to'xtagan joydan davom, telefon qulf ekrani.
 const players = $$('[data-audio]');
+const clock = (sec: number) => {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+};
+const savedPos = (k: string) => {
+  try {
+    return Number(localStorage.getItem(k)) || 0;
+  } catch {
+    return 0;
+  }
+};
+const savePos = (k: string, v: number) => {
+  try {
+    localStorage.setItem(k, String(Math.floor(v)));
+  } catch {
+    /* private rejim */
+  }
+};
 players.forEach((wrap) => {
   const audio = wrap.querySelector('audio');
   const btn = wrap.querySelector<HTMLButtonElement>('[data-audio-btn]');
@@ -87,13 +108,20 @@ players.forEach((wrap) => {
   const time = wrap.querySelector<HTMLElement>('[data-audio-time]');
   const seek = wrap.querySelector<HTMLElement>('[data-audio-seek]');
   if (!audio || !btn) return;
+  const long = wrap.hasAttribute('data-audio-long');
+  const posKey = `qx-pos:${audio.getAttribute('src')}`;
+  let resumed = false;
+  let lastSave = 0;
 
-  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const sync = () => {
     const playing = !audio.paused;
     wrap.toggleAttribute('data-playing', playing);
     btn.setAttribute('aria-pressed', String(playing));
     btn.setAttribute('aria-label', playing ? btn.dataset.labelPause! : btn.dataset.labelPlay!);
+  };
+  const showTime = () => {
+    if (!time || !audio.duration) return;
+    time.textContent = long ? `${clock(audio.currentTime)} / ${clock(audio.duration)}` : clock(audio.duration - audio.currentTime);
   };
 
   btn.addEventListener('click', () => {
@@ -103,18 +131,48 @@ players.forEach((wrap) => {
       void audio.play();
     } else audio.pause();
   });
-  audio.addEventListener('play', sync);
-  audio.addEventListener('pause', sync);
+  audio.addEventListener('play', () => {
+    sync();
+    if (long && 'mediaSession' in navigator && wrap.dataset.title) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: wrap.dataset.title,
+        artist: wrap.dataset.artist ?? '',
+        album: wrap.dataset.album ?? '',
+      });
+    }
+  });
+  audio.addEventListener('pause', () => {
+    sync();
+    if (long && audio.currentTime > 5) savePos(posKey, audio.currentTime);
+  });
   audio.addEventListener('ended', () => {
     audio.currentTime = 0;
+    if (long) savePos(posKey, 0);
     sync();
   });
   audio.addEventListener('timeupdate', () => {
     if (!audio.duration) return;
     if (bar) bar.style.transform = `scaleX(${audio.currentTime / audio.duration})`;
-    if (time) time.textContent = fmt(audio.duration - audio.currentTime);
+    showTime();
+    if (long && Date.now() - lastSave > 5000) {
+      lastSave = Date.now();
+      savePos(posKey, audio.currentTime);
+    }
   });
-  audio.addEventListener('loadedmetadata', () => time && (time.textContent = fmt(audio.duration)));
+  audio.addEventListener('loadedmetadata', () => {
+    // Uzun yozuv: oldin to'xtagan joydan davom etamiz (oxiriga yaqin bo'lmasa)
+    const saved = long && !resumed ? savedPos(posKey) : 0;
+    resumed = true;
+    if (saved > 10 && saved < audio.duration - 30) audio.currentTime = saved;
+    if (long) showTime();
+    else if (time) time.textContent = clock(audio.duration);
+  });
+  wrap.querySelectorAll<HTMLButtonElement>('[data-audio-skip]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!audio.duration) return;
+      audio.currentTime = Math.min(Math.max(0, audio.currentTime + Number(b.dataset.audioSkip)), audio.duration - 0.5);
+    }),
+  );
   seek?.addEventListener('click', (e) => {
     if (!audio.duration) return;
     const r = seek.getBoundingClientRect();

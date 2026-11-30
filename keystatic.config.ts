@@ -67,7 +67,7 @@ export default config({
     brand: { name: 'Қундузхон — Админ' },
     navigation: {
       'Фуд-блог': ['reviews'],
-      'Портфолио': ['cases', 'testimonials', 'audio'],
+      'Портфолио': ['cases', 'testimonials', 'audio', 'efir'],
       'Сайт': ['partners', 'faq', 'settings', 'about', 'onam'],
     },
   },
@@ -171,6 +171,35 @@ export default config({
           publicPath: '/audio/',
         }),
         order: fields.integer({ label: 'Тартиб', defaultValue: 0 }),
+      },
+    }),
+
+    efir: collection({
+      label: 'Радио архиви',
+      slugField: 'title',
+      path: 'src/content/efir/*',
+      format: 'yaml',
+      columns: ['title', 'date'],
+      schema: {
+        title: fields.slug({
+          name: {
+            label: 'Сарлавҳа (UZ)',
+            description: 'Дастур номи. Ўзгартирилмаса (масалан «Эфир 30.11.2026 07:00») — сайтда сана ва вақт кўрсатилади',
+            validation: { isRequired: true },
+          },
+          slug: { label: 'ID', description: 'Ўзгартирманг' },
+        }),
+        titleRu: fields.text({ label: 'Сарлавҳа (RU)' }),
+        date: fields.datetime({ label: 'Эфир санаси ва вақти (Тошкент)', validation: { isRequired: true } }),
+        station: fields.text({ label: 'Радио', defaultValue: 'Hit FM 90.8' }),
+        file: fields.text({
+          label: 'Аудио файл',
+          description: 'Архивдаги файл номи, масалан FM90_2026-11-30_07-00.m4a (файллар R2 омборида)',
+          validation: { isRequired: true },
+        }),
+        duration: fields.integer({ label: 'Давомийлиги (сония)', defaultValue: 0 }),
+        note: uzru('Қисқа тавсиф (ихтиёрий)', { multiline: true }),
+        draft: fields.checkbox({ label: 'Яшириш (сайтда кўрсатилмайди)', defaultValue: false }),
       },
     }),
 

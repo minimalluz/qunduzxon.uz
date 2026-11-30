@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./dist/client", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Радио архиви аудиолари (1 МиБ бўлаклар, src/lib/efir-audio.ts). R2 ёқилса — "r2_buckets": [{ "binding": "RADIO", ... }]
+  "kv_namespaces": [{ "binding": "RADIO_KV", "id": "59e387fda3834f00b4baab098dea4592" }],
   "workers_dev": true,
   "routes": [
     { "pattern": "qunduzxon.uz", "custom_domain": true },

@@ -1,7 +1,7 @@
 ---
 import Icon, { type IconName } from './Icon.astro';
 import { useT, href, type Lang } from '../i18n/ui';
-import { getSettings } from '../lib/content';
+import { getSettings, getEfir } from '../lib/content';
 
 interface Props {
   lang: Lang;
@@ -29,6 +29,7 @@ const links = [
   [t('nav.partner'), '/hamkorlik/'],
   [t('nav.media'), '/media/'],
   [t('nav.onam'), '/onam/'],
+  ...((await getEfir()).length ? [[t('nav.efir'), '/radio-arxiv/']] : []),
   [t('nav.book'), '/band-qilish/'],
 ];
 const tel = s.phone.replace(/[^\d+]/g, '');

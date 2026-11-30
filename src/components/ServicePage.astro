@@ -9,6 +9,7 @@ import Faq from './Faq.astro';
 import LeadForm from './LeadForm.astro';
 import Lightbox from './Lightbox.astro';
 import AudioDemos from './AudioDemos.astro';
+import EfirLink from './EfirLink.astro';
 import { useT, href, type Lang } from '../i18n/ui';
 import { services, type ServiceKey } from '../i18n/services';
 import { getCases, getFaq, getTestimonials, getSettings } from '../lib/content';
@@ -104,7 +105,10 @@ const full = await Promise.all(photos.map((c) => getImage({ src: c.data.image, w
       <section class="section bg-surface-2">
         <div class="container-site grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
           <SectionHead title={t('audio.title')} lead={t('audio.lead')} />
-          <AudioDemos lang={lang} />
+          <div>
+            <AudioDemos lang={lang} />
+            <EfirLink lang={lang} class="mt-3" />
+          </div>
         </div>
       </section>
     )

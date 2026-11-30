@@ -26,6 +26,14 @@
 - Бош саҳифа «Танланган видео-кейслар»: 3D каруселъ (`src/components/CasesCarousel.astro`) — 6 тоифа (Радио ва ТВ, Instagram историялар = lifestyle+видео, Тўйлар, Корпоратив, Фуд-блог, Фотосессиялар = lifestyle+расм). Ўзи айланади; ўртадаги карточка босилса — тоифанинг ўзи айланадиган тасмаси (dialog). Медиа манбаи `src/content/cases/*.yaml`. Эга яна видео/фото юборади.
 - **2026-11-09 да `redesign` qunduzxon.uz га жойланди** (эганинг компьютеридан `npm run deploy`, Version ID `367fa9bd-8471-4c0d-b809-65c619986704`). Ортга қайтариш: `npx wrangler rollback`.
 
+## 2026-11-30: Радио архиви
+- Саҳифа `/uz/radio-arxiv/`, `/ru/radio-arxiv/` (`src/pages/[lang]/radio-arxiv.astro`); ҳаволалар: бош саҳифа «Овозимни тингланг», «ТВ, Радио, Овоз», футер (`EfirLink.astro`). Ёзув бўлмаса саҳифа ясалмайди.
+- Ёзувлар `src/content/efir/*.yaml` (Keystatic → Портфолио → Радио архиви: ном, тавсиф, яшириш). Сарлавҳа «Эфир ДД.ОО.ЙЙЙЙ СС:ДД» бўлса, сайтда вақт кўрсатилади.
+- Манба: эганинг сервери `sevinchim.uz/api/fm90/files` (Bearer токен — сессияда proxy credential; токенни ҳеч қаерга ёзманг). Серверда DELETE қилинмайди (эга сўрамагунча).
+- Аудио: AAC 64 kbps моно m4a, **Workers KV** `qunduzxon-radio` (id `59e387fda3834f00b4baab098dea4592`, binding `RADIO_KV`) да 1 МиБ бўлаклар + `<файл>:meta`; `/efir/<файл>.m4a` → `src/lib/efir-audio.ts` (Range/206, Content-Length). R2 ёқилмаган (карта керак) — ёқилса `RADIO` binding қўшилади, код R2'ни биринчи ишлатади.
+- KV текин лимити 1 ГБ: 2026-11-30 да 15 ёзув = 354 МБ (~36 соатгача сиғади). Янги ёзув: `python3 scripts/efir-add.py FM90_….mp3` (кодлаш + юклаш + yaml), кейин commit/push.
+- Плеер (`src/scripts/site.ts`, `data-audio-long`): ўтган/жами вақт, ±15 с, тўхтаган жойдан давом (`localStorage` `qx-pos:*`), телефон қулф экранида ном.
+
 ## Муҳим техник қарорлар
 - Видеолар `public/vsrc/` да; сайтда `/videos/<ном>.mp4|webm` орқали `src/pages/videos/[name].{mp4,webm}.ts`
   (`src/lib/video-range.ts`) беради — Workers static assets HTTP Range (206) бермайди, iPhone/Safari учун керак.
@@ -44,5 +52,6 @@
 4. Фойдаланувчи DNS учун яратган API токенни Cloudflare'да ўчириши керак (локал нусхаси ўчирилган).
 5. `mail` / `ftp` CNAME'лари apex'га қарайди (олдин ҳам нотўғри эди) — почта ишлатилса, ahost.uz почта серверига тўғрилаш.
 6. Аудио-демо файллар йўқ.
+8. Радио архиви: эга sevinchim.uz API токенини алмаштириши керак (чатда ёзилган); радиодан (Hit FM) архивни сайтга қўйишга рухсат олиш; KV 1 ГБ тўлишидан олдин R2 (карта билан) ёки эскиларини яшириш/ўчириш.
 - Keystatic (2026-11-22): GitHub App `qunduzxon` (minimalluz, фақат qunduzxon.uz репо; callback https://qunduzxon.uz/api/keystatic/github/oauth/callback ва www). Worker secrets: KEYSTATIC_GITHUB_CLIENT_ID / _CLIENT_SECRET / KEYSTATIC_SECRET; build variable PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=qunduzxon. Репо default branch → `redesign`. `trailingSlash: 'ignore'` — 'always' да /api/keystatic/* 404 берарди. Компьютердаги dev (workerd) да Keystatic API ишламайди («exports is not defined»), production'да ишлайди.
 7. Деплой: 2026-11-10 да Cloudflare Workers Builds GitHub'га уланди (`minimalluz/qunduzxon.uz`, production branch `redesign`, build `npm run build`, deploy `npx wrangler deploy`) — `redesign` га ҳар push'да сайт ўзи янгиланади. Агар push'дан кейин Deployments'да янги «Build» пайдо бўлмаса (2026-11-19 да `2fbb90a` ва `9ab86a9` билан бўлган — GitHub↔Cloudflare уланиши узилган; эга текширди), янги коммит push қилиш йиғишни қайта бошлайди. Сессиядан `wrangler deploy` ишламайди: прокси Authorization сарлавҳасини алмаштиргани учун asset upload 401 беради.

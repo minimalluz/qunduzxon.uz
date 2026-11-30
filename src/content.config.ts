@@ -73,6 +73,22 @@ const audio = defineCollection({
   }),
 });
 
+// Радио эфирлар архиви. Аудио файллар R2 омборида (binding RADIO), сайтда /efir/<file> орқали.
+const efir = defineCollection({
+  loader: yaml('efir'),
+  schema: z.object({
+    title: z.string(),
+    titleRu: z.string().default(''),
+    // Тошкент вақти: "2026-11-30T07:00" (Keystatic datetime)
+    date: z.union([z.string(), z.date()]).transform((v) => (typeof v === 'string' ? v : v.toISOString().slice(0, 16))),
+    station: z.string().default(''),
+    file: z.string().regex(/^[\w-]+\.m4a$/),
+    duration: z.number().default(0),
+    note: uzru.default({ uz: '', ru: '' }),
+    draft: z.boolean().default(false),
+  }),
+});
+
 const partners = defineCollection({
   loader: yaml('partners'),
   schema: ({ image }) =>
@@ -165,4 +181,4 @@ const onam = defineCollection({
     }),
 });
 
-export const collections = { reviews, cases, testimonials, audio, partners, faq, settings, about, onam };
+export const collections = { reviews, cases, testimonials, audio, efir, partners, faq, settings, about, onam };

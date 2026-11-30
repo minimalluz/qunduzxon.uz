@@ -44,6 +44,21 @@ export async function getAudio() {
   return all.sort((a, b) => a.data.order - b.data.order);
 }
 
+export type Efir = CollectionEntry<'efir'>;
+
+/** Радио архиви: янгилари олдин. */
+export async function getEfir() {
+  const all = await getCollection('efir', ({ data }) => !data.draft);
+  return all.sort((a, b) => b.data.date.localeCompare(a.data.date));
+}
+
+/** "2026-11-30T07:00" → UTC сифатида талқин қилинган Date (форматлашда timeZone: 'UTC'). */
+export function efirDate(v: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(v);
+  if (!m) return new Date(NaN);
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)));
+}
+
 export async function getPartners() {
   const all = await getCollection('partners');
   return all.sort((a, b) => a.data.order - b.data.order);

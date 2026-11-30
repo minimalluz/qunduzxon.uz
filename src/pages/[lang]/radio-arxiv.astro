@@ -1,0 +1,126 @@
+---
+// Радио эфирлар архиви. Ёзувлар: src/content/efir/*.yaml (Keystatic → Портфолио → Радио архиви),
+// аудио: /efir/<file> (src/lib/efir-audio.ts). Ёзув бўлмаса саҳифа ясалмайди.
+import Base from '../../layouts/Base.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import Icon from '../../components/Icon.astro';
+import { useT, pick, langs, type Lang } from '../../i18n/ui';
+import { getEfir, efirDate, type Efir } from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await getEfir()).length ? langs.map((lang) => ({ params: { lang } })) : [];
+}
+
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+const items = await getEfir();
+
+const loc = lang === 'uz' ? 'uz-Cyrl-UZ' : 'ru-RU';
+const dayFmt = new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const hm = (d: Date) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+const clock = (sec: number) => {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+};
+// Keystatic'да номи ўзгартирилмаган ёзув («Эфир 30.11.2026 07:00») — сарлавҳа ўрнига вақт кўрсатилади
+const AUTO_TITLE = /^Эфир \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/;
+
+type Row = { e: Efir['data']; start: Date; end: Date; title: string };
+const groups = new Map<string, Row[]>();
+for (const { data: e } of items) {
+  const start = efirDate(e.date);
+  const end = new Date(start.getTime() + e.duration * 1000);
+  const custom = lang === 'ru' && e.titleRu ? e.titleRu : AUTO_TITLE.test(e.title) ? '' : e.title;
+  const day = e.date.slice(0, 10);
+  groups.set(day, [...(groups.get(day) ?? []), { e, start, end, title: custom }]);
+}
+// Кун ичида — эрталабдан кечгача
+for (const rows of groups.values()) rows.sort((a, b) => a.start.getTime() - b.start.getTime());
+
+const totalHours = Math.round((items.reduce((n, { data }) => n + data.duration, 0) / 3600) * 10) / 10;
+const hoursLabel = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 }).format(totalHours);
+const artist = t('site.name');
+---
+
+<Base lang={lang} title={t('efir.title')} description={t('efir.lead')} crumbs={[{ name: t('nav.efir'), path: '/radio-arxiv/' }]}>
+  <section class="container-site pt-8 pb-16 sm:pb-24">
+    <SectionHead as="h1" eyebrow={t('nav.efir')} title={t('efir.title')} lead={t('efir.lead')}>
+      <p class="mt-6 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-muted">
+        <Icon name="radio" size={18} class="text-gold" />
+        <span><b class="font-semibold text-ink">{items.length}</b> {t('efir.count')} · <b class="font-semibold text-ink">{hoursLabel}</b> {t('efir.hours')}</span>
+      </p>
+    </SectionHead>
+
+    <div class="grid gap-12 sm:gap-14">
+      {
+        [...groups].map(([day, rows]) => (
+          <section aria-labelledby={`d-${day}`}>
+            <h2 id={`d-${day}`} class="mb-5 font-display text-3xl sm:text-4xl">
+              {cap(dayFmt.format(rows[0].start))}
+            </h2>
+            <ul class="grid gap-3">
+              {rows.map(({ e, start, end, title }) => (
+                <li
+                  data-audio
+                  data-audio-long
+                  data-title={`${title || t('nav.efir')} · ${cap(dayFmt.format(start))}, ${hm(start)}`}
+                  data-artist={artist}
+                  data-album={e.station}
+                  class="group card p-4 transition data-[playing]:border-gold sm:p-5"
+                >
+                  <div class="flex items-center gap-4">
+                    <button
+                      type="button"
+                      data-audio-btn
+                      data-label-play={t('audio.play')}
+                      data-label-pause={t('audio.pause')}
+                      aria-label={t('audio.play')}
+                      aria-pressed="false"
+                      class="grid size-14 shrink-0 place-items-center rounded-full bg-ink text-bg transition hover:scale-105"
+                    >
+                      <Icon name="play" size={22} class="translate-x-px group-data-[playing]:hidden" />
+                      <Icon name="pause" size={22} class="hidden group-data-[playing]:block" />
+                    </button>
+                    <audio preload="none" src={`/efir/${e.file}`} />
+                    <div class="min-w-0 flex-1">
+                      <p class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                        <span class="font-display text-2xl leading-tight tabular-nums sm:text-3xl">
+                          {hm(start)}
+                          {e.duration > 0 && <span class="text-muted"> – {hm(end)}</span>}
+                        </span>
+                        {title && <span class="font-medium">{title}</span>}
+                      </p>
+                      <p class="mt-0.5 truncate text-sm text-muted">
+                        {[e.station, e.duration > 0 && `${Math.round(e.duration / 60)} ${t('efir.min')}`].filter(Boolean).join(' · ')}
+                      </p>
+                    </div>
+                  </div>
+                  {pick(e.note, lang) && <p class="mt-3 text-sm leading-relaxed text-ink/80">{pick(e.note, lang)}</p>}
+                  <div class="mt-4 flex items-center gap-2 sm:gap-3">
+                    <button type="button" data-audio-skip="-15" aria-label={t('efir.back15')} class="grid size-10 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink">
+                      <Icon name="rewind" size={20} />
+                    </button>
+                    <div data-audio-seek class="flex h-8 flex-1 cursor-pointer items-center" aria-hidden="true">
+                      <div class="h-1.5 w-full overflow-hidden rounded-full bg-line">
+                        <div data-audio-bar class="h-full origin-left scale-x-0 rounded-full bg-gold transition-transform duration-200" />
+                      </div>
+                    </div>
+                    <button type="button" data-audio-skip="15" aria-label={t('efir.fwd15')} class="grid size-10 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink">
+                      <Icon name="forward" size={20} />
+                    </button>
+                    <span data-audio-time class="min-w-[6.5rem] shrink-0 text-right text-xs text-muted tabular-nums">
+                      {e.duration > 0 ? `0:00 / ${clock(e.duration)}` : ''}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </section>
+</Base>
