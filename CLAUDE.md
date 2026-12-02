@@ -30,8 +30,8 @@
 - Саҳифа `/uz/radio-arxiv/`, `/ru/radio-arxiv/` (`src/pages/[lang]/radio-arxiv.astro`); ҳаволалар: бош саҳифа «Овозимни тингланг», «ТВ, Радио, Овоз», футер (`EfirLink.astro`). Ёзув бўлмаса саҳифа ясалмайди.
 - Ёзувлар `src/content/efir/*.yaml` (Keystatic → Портфолио → Радио архиви: ном, тавсиф, яшириш). Сарлавҳа «Эфир ДД.ОО.ЙЙЙЙ СС:ДД» бўлса, сайтда вақт кўрсатилади.
 - Манба: эганинг сервери `sevinchim.uz/api/fm90/files` (Bearer токен — сессияда proxy credential; токенни ҳеч қаерга ёзманг). Серверда DELETE қилинмайди (эга сўрамагунча).
-- Аудио: AAC 64 kbps моно m4a, **Workers KV** `qunduzxon-radio` (id `59e387fda3834f00b4baab098dea4592`, binding `RADIO_KV`) да 1 МиБ бўлаклар + `<файл>:meta`; `/efir/<файл>.m4a` → `src/lib/efir-audio.ts` (Range/206, Content-Length). R2 ёқилмаган (карта керак) — ёқилса `RADIO` binding қўшилади, код R2'ни биринчи ишлатади.
-- KV текин лимити 1 ГБ: 2026-11-30 да 15 ёзув = 354 МБ (~36 соатгача сиғади). Янги ёзув: `python3 scripts/efir-add.py FM90_….mp3` (кодлаш + юклаш + yaml), кейин commit/push.
+- Аудио: AAC 64 kbps моно m4a (2026-12-01 дан сервер 48 kbps MP3 ёзади — улар қайта сиқилмай .mp3 сифатида қўйилади), **Workers KV** `qunduzxon-radio` (id `59e387fda3834f00b4baab098dea4592`, binding `RADIO_KV`) да 1 МиБ бўлаклар + `<файл>:meta`; `/efir/<файл>.m4a` → `src/lib/efir-audio.ts` (Range/206, Content-Length). R2 ёқилмаган (карта керак) — ёқилса `RADIO` binding қўшилади, код R2'ни биринчи ишлатади.
+- KV текин лимити 1 ГБ: 2026-12-02 да 21 ёзув = 484 МБ (48 kbps MP3 = 21,6 МБ/соат → яна ~24 соат сиғади). Янги ёзув: `python3 scripts/efir-add.py FM90_….mp3` (кодлаш + юклаш + yaml), кейин commit/push.
 - Плеер (`src/scripts/site.ts`, `data-audio-long`): ўтган/жами вақт, ±15 с, тўхтаган жойдан давом (`localStorage` `qx-pos:*`), телефон қулф экранида ном.
 
 ## Муҳим техник қарорлар

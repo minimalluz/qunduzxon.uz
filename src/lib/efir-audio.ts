@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 
 /**
- * Радио архиви аудиолари: /efir/FM90_2026-11-30_07-00.m4a (маршрут src/pages/efir/[name].m4a.ts).
+ * Радио архиви аудиолари: /efir/FM90_2026-11-30_07-00.m4a ёки .mp3 (маршрутлар src/pages/efir/[name].{m4a,mp3}.ts).
  * HTTP Range (206) билан беради — Safari/iOS аудиони фақат шундай ўйнатади, бошқалар эса шу билан seek қилади.
  *
  * Омбор:
@@ -34,12 +34,14 @@ type Meta = { size: number; chunk: number; type?: string; etag?: string };
 const bindings = env as unknown as { RADIO?: R2BucketLike; RADIO_KV?: KVLike };
 const CACHE_TTL = 86400; // KV бўлаклари ўзгармайди — edge кэшда сақлансин
 
-const keyOf = (name: string | undefined) => {
-  const key = `${name ?? ''}.m4a`;
-  return /^[\w-]+\.m4a$/.test(key) ? key : null;
+export type Ext = 'm4a' | 'mp3';
+const TYPES: Record<Ext, string> = { m4a: 'audio/mp4', mp3: 'audio/mpeg' };
+const keyOf = (name: string | undefined, ext: Ext) => {
+  const key = `${name ?? ''}.${ext}`;
+  return /^[\w-]+\.(m4a|mp3)$/.test(key) ? key : null;
 };
 
-function headersFor(size: number, etag: string, type = 'audio/mp4') {
+function headersFor(size: number, etag: string, type: string) {
   return new Headers({
     'content-type': type,
     etag,
@@ -66,10 +68,10 @@ function parseRange(header: string | null, size: number): [number, number] | nul
 }
 
 /* ---------- R2 ---------- */
-async function fromR2(r2: R2BucketLike, key: string, request: Request, head: boolean) {
+async function fromR2(r2: R2BucketLike, key: string, type: string, request: Request, head: boolean) {
   if (head) {
     const obj = await r2.head(key);
-    return obj ? new Response(null, { status: 200, headers: headersFor(obj.size, obj.httpEtag) }) : null;
+    return obj ? new Response(null, { status: 200, headers: headersFor(obj.size, obj.httpEtag, type) }) : null;
   }
   let obj: R2Obj | null;
   try {
@@ -79,7 +81,7 @@ async function fromR2(r2: R2BucketLike, key: string, request: Request, head: boo
     return h ? new Response(null, { status: 416, headers: { 'content-range': `bytes */${h.size}` } }) : null;
   }
   if (!obj) return null;
-  const headers = headersFor(obj.size, obj.httpEtag);
+  const headers = headersFor(obj.size, obj.httpEtag, type);
   if (!obj.body) return new Response(null, { status: 304, headers });
   const r = obj.range;
   if (request.headers.has('range') && r) {
@@ -93,11 +95,11 @@ async function fromR2(r2: R2BucketLike, key: string, request: Request, head: boo
 }
 
 /* ---------- KV (бўлаклар) ---------- */
-async function fromKV(kv: KVLike, key: string, request: Request, head: boolean) {
+async function fromKV(kv: KVLike, key: string, type: string, request: Request, head: boolean) {
   const meta = (await kv.get(`${key}:meta`, { type: 'json', cacheTtl: CACHE_TTL })) as Meta | null;
   if (!meta?.size || !meta.chunk) return null;
   const etag = `"${meta.etag ?? `${meta.size}`}"`;
-  const headers = headersFor(meta.size, etag, meta.type);
+  const headers = headersFor(meta.size, etag, meta.type ?? type);
   if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers });
 
   const range = parseRange(request.headers.get('range'), meta.size);
@@ -136,15 +138,18 @@ async function fromKV(kv: KVLike, key: string, request: Request, head: boolean) 
 }
 
 const handler =
-  (head: boolean): APIRoute =>
+  (ext: Ext, head: boolean): APIRoute =>
   async ({ request, params }) => {
-    const key = keyOf(params.name);
+    const key = keyOf(params.name, ext);
     if (!key) return new Response(null, { status: 404 });
     const { RADIO, RADIO_KV } = bindings;
+    const type = TYPES[ext];
     const res =
-      (RADIO && (await fromR2(RADIO, key, request, head))) || (RADIO_KV && (await fromKV(RADIO_KV, key, request, head)));
+      (RADIO && (await fromR2(RADIO, key, type, request, head))) ||
+      (RADIO_KV && (await fromKV(RADIO_KV, key, type, request, head)));
     return res || new Response(null, { status: 404 });
   };
 
-export const GET = handler(false);
-export const HEAD = handler(true);
+/** src/pages/efir/[name].<ext>.ts: `export const GET = efirGet('mp3')` */
+export const efirGet = (ext: Ext) => handler(ext, false);
+export const efirHead = (ext: Ext) => handler(ext, true);

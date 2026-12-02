@@ -194,7 +194,7 @@ export default config({
         station: fields.text({ label: 'Радио', defaultValue: 'Hit FM 90.8' }),
         file: fields.text({
           label: 'Аудио файл',
-          description: 'Архивдаги файл номи, масалан FM90_2026-11-30_07-00.m4a (файллар R2 омборида)',
+          description: 'Архивдаги файл номи, масалан FM90_2026-12-01_07-00.mp3 (файллар Workers KV омборида)',
           validation: { isRequired: true },
         }),
         duration: fields.integer({ label: 'Давомийлиги (сония)', defaultValue: 0 }),

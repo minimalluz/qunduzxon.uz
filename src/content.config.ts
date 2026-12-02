@@ -82,7 +82,7 @@ const efir = defineCollection({
     // Тошкент вақти: "2026-11-30T07:00" (Keystatic datetime)
     date: z.union([z.string(), z.date()]).transform((v) => (typeof v === 'string' ? v : v.toISOString().slice(0, 16))),
     station: z.string().default(''),
-    file: z.string().regex(/^[\w-]+\.m4a$/),
+    file: z.string().regex(/^[\w-]+\.(m4a|mp3)$/),
     duration: z.number().default(0),
     note: uzru.default({ uz: '', ru: '' }),
     draft: z.boolean().default(false),
