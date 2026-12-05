@@ -325,6 +325,43 @@ export default config({
           { label: 'Видео хотиралар', itemLabel: (p) => p.fields.title.fields.uz.value || 'Видео' },
         ),
         closing: fields.object({ title: uzru('Якуний сарлавҳа'), text: uzru('Якуний матн', { multiline: true }) }, { label: 'Якуний блок' }),
+        wisdom: fields.object(
+          {
+            featured: fields.array(
+              fields.object({
+                text: uzru('Матн (абзацлар орасида бўш қатор)', { multiline: true }),
+                source: fields.url({ label: 'Манба (сайтда кўрсатилмайди)' }),
+              }),
+              { label: 'Айланиб турадиган катта ҳикматлар', itemLabel: (p) => p.fields.text.fields.uz.value.slice(0, 60) || 'Ҳикмат' },
+            ),
+            quotes: fields.array(
+              fields.object({
+                text: uzru('Матн (абзацлар орасида бўш қатор)', { multiline: true }),
+                source: fields.url({ label: 'Манба (сайтда кўрсатилмайди)' }),
+                highlight: fields.checkbox({ label: 'Ажратиб кўрсатиш (тилла фон)', defaultValue: false }),
+              }),
+              { label: 'Ҳикматлар карточкалари', itemLabel: (p) => p.fields.text.fields.uz.value.slice(0, 60) || 'Ҳикмат' },
+            ),
+            sacred: fields.array(
+              fields.object({
+                kind: fields.select({
+                  label: 'Тури',
+                  options: [
+                    { label: 'Қуръон', value: 'quran' },
+                    { label: 'Ҳадис', value: 'hadith' },
+                  ],
+                  defaultValue: 'quran',
+                }),
+                title: uzru('Сарлавҳа (масалан: Марям сураси, 32-оят)'),
+                context: uzru('Изоҳ (ихтиёрий)'),
+                text: uzru('Матн', { multiline: true }),
+                source: fields.url({ label: 'Манба (сайтда кўрсатилмайди)' }),
+              }),
+              { label: 'Қуръон ва ҳадисдан', itemLabel: (p) => p.fields.title.fields.uz.value || 'Оят / ҳадис' },
+            ),
+          },
+          { label: 'Она ҳақида ҳикматлар' },
+        ),
       },
     }),
 

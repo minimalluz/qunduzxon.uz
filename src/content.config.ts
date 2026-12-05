@@ -178,6 +178,33 @@ const onam = defineCollection({
         .array(z.object({ title: uzru, poster: image(), url: z.string().nullable().optional(), vertical: z.boolean().default(true) }))
         .default([]),
       closing: z.object({ title: uzru, text: uzru }),
+      // Она ҳақида ҳикматлар (айланиб турадиган катта иқтибослар, карточкалар, Қуръон ва ҳадис)
+      wisdom: z
+        .object({
+          // source — ҳикмат олинган жой (сайтда кўрсатилмайди)
+          featured: z.array(z.object({ text: uzru, source: z.string().nullable().optional() })).default([]),
+          quotes: z
+            .array(
+              z.object({
+                text: uzru,
+                source: z.string().nullable().optional(),
+                highlight: z.boolean().default(false),
+              }),
+            )
+            .default([]),
+          sacred: z
+            .array(
+              z.object({
+                kind: z.enum(['quran', 'hadith']).default('quran'),
+                title: uzru,
+                context: uzru.optional(),
+                text: uzru,
+                source: z.string().nullable().optional(),
+              }),
+            )
+            .default([]),
+        })
+        .optional(),
     }),
 });
 

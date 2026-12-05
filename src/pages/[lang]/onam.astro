@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import VideoFacade from '../../components/VideoFacade.astro';
 import Lightbox from '../../components/Lightbox.astro';
+import OnamWisdom from '../../components/OnamWisdom.astro';
 import { useT, pick, paragraphs, langStaticPaths, type Lang } from '../../i18n/ui';
 
 export const getStaticPaths = langStaticPaths;
@@ -81,6 +82,8 @@ const galleryFull = await Promise.all(d.gallery.map((g) => getImage({ src: g.ima
       </section>
     )
   }
+
+  {d.wisdom && <OnamWisdom lang={lang} wisdom={d.wisdom} />}
 
   {
     d.videos.length > 0 && (

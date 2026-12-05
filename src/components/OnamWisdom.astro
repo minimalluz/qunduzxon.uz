@@ -1,0 +1,265 @@
+---
+/**
+ * «Менинг онам» — она ҳақида ҳикматлар:
+ * айланиб турадиган катта иқтибослар, карточкалар ва «Қуръон ва ҳадисдан».
+ * Контент: src/content/onam/index.yaml → wisdom (Keystatic → Менинг онам → Она ҳақида ҳикматлар).
+ */
+import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
+import SectionHead from './SectionHead.astro';
+import { useT, pick, paragraphs, type Lang } from '../i18n/ui';
+
+type Wisdom = NonNullable<CollectionEntry<'onam'>['data']['wisdom']>;
+
+interface Props {
+  lang: Lang;
+  wisdom: Wisdom;
+}
+
+const { lang, wisdom } = Astro.props;
+const t = useT(lang);
+const text = (v: { uz: string; ru: string }) => paragraphs(pick(v, lang));
+
+const featured = wisdom.featured.filter((f) => pick(f.text, lang));
+const quotes = wisdom.quotes.filter((q) => pick(q.text, lang));
+const sacred = wisdom.sacred.filter((s) => pick(s.text, lang));
+---
+
+{
+  featured.length > 0 && (
+    <section class="bg-stage relative overflow-hidden py-20 text-on-stage sm:py-28" aria-roledescription="carousel" aria-label={t('onam.wisdomEyebrow')} data-wq>
+      <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+        <div class="absolute -top-48 left-1/2 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full bg-gold/10 blur-3xl" />
+        <div class="absolute -bottom-56 -right-24 h-[26rem] w-[26rem] rounded-full bg-gold/5 blur-3xl" />
+      </div>
+
+      <div class="container-site relative max-w-4xl text-center">
+        <p class="eyebrow flex items-center justify-center gap-3">
+          <span class="h-px w-8 bg-gold/50" aria-hidden="true" />
+          {t('onam.wisdomEyebrow')}
+          <span class="h-px w-8 bg-gold/50" aria-hidden="true" />
+        </p>
+        <span class="mt-8 block font-display text-8xl leading-[0.5] text-gold" aria-hidden="true">
+          “
+        </span>
+
+        <div class="wq-track mt-6 grid items-center" data-wq-track aria-live="off">
+          {featured.map((f, i) => (
+            <figure class="wq-slide" data-wq-slide data-active={i === 0 ? '' : undefined} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${featured.length}`}>
+              <blockquote class="space-y-4 font-display text-[1.7rem] leading-snug text-balance italic sm:text-4xl lg:text-[2.6rem]">
+                {text(f.text).map((p) => (
+                  <p>{p}</p>
+                ))}
+              </blockquote>
+            </figure>
+          ))}
+        </div>
+
+        <Icon name="heart" size={22} class="mx-auto mt-8 text-gold" />
+
+        {featured.length > 1 && (
+          <div class="wq-controls mt-8 flex items-center justify-center gap-1 sm:gap-2">
+            <button type="button" class="grid size-11 place-items-center rounded-full text-on-stage/70 transition hover:bg-white/10 hover:text-on-stage" aria-label={t('onam.prev')} data-wq-prev>
+              <Icon name="arrow" size={20} class="rotate-180" />
+            </button>
+            <div class="flex items-center">
+              {featured.map((_, i) => (
+                <button type="button" class="wq-dot grid h-11 w-6 place-items-center" aria-label={`${i + 1} / ${featured.length}`} aria-current={i === 0 ? 'true' : 'false'} data-wq-dot data-active={i === 0 ? '' : undefined}>
+                  <span class="block h-2 w-2 rounded-full bg-on-stage/30 transition-all duration-500 ease-out-soft" />
+                </button>
+              ))}
+            </div>
+            <button type="button" class="grid size-11 place-items-center rounded-full text-on-stage/70 transition hover:bg-white/10 hover:text-on-stage" aria-label={t('onam.next')} data-wq-next>
+              <Icon name="arrow" size={20} />
+            </button>
+            <button type="button" class="wq-toggle ml-1 grid size-11 place-items-center rounded-full text-on-stage/50 transition hover:bg-white/10 hover:text-on-stage" aria-label={t('onam.pause')} data-label-pause={t('onam.pause')} data-label-play={t('onam.play')} data-wq-toggle>
+              {/* Icon ичига scoped style етиб бормайди — шунинг учун span */}
+              <span class="wq-i-pause">
+                <Icon name="pause" size={16} />
+              </span>
+              <span class="wq-i-play">
+                <Icon name="play" size={16} />
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+{
+  quotes.length > 0 && (
+    <section class="section">
+      <div class="container-site">
+        <SectionHead title={t('onam.wisdomTitle')} lead={t('onam.wisdomLead')} align="center" />
+        <ul class="columns-1 gap-4 sm:columns-2 sm:gap-5 lg:columns-3">
+          {quotes.map((q) => (
+            <li class="mb-4 break-inside-avoid sm:mb-5" data-reveal>
+              <figure class:list={['card p-6 transition duration-500 ease-out-soft hover:-translate-y-1 hover:shadow-[0_24px_48px_-28px_rgb(0_0_0/0.35)] sm:p-8', q.highlight && 'border-gold/30 bg-gold-soft']}>
+                <span class="block h-7 font-display text-6xl leading-none text-gold" aria-hidden="true">
+                  “
+                </span>
+                <blockquote class:list={['mt-3 space-y-3 font-display leading-[1.4]', q.highlight ? 'text-[1.55rem] sm:text-[1.7rem]' : 'text-[1.35rem] sm:text-[1.45rem]']}>
+                  {text(q.text).map((p) => (
+                    <p>{p}</p>
+                  ))}
+                </blockquote>
+                <span class="mt-6 block h-px w-10 bg-gold/40" aria-hidden="true" />
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+{
+  sacred.length > 0 && (
+    <section class="section bg-surface-2">
+      <div class="container-site">
+        <SectionHead title={t('onam.sacredTitle')} lead={t('onam.sacredLead')} align="center" />
+        <ul class="mx-auto grid max-w-5xl gap-4 sm:gap-5 md:grid-cols-2">
+          {sacred.map((s) => (
+            <li class="card flex flex-col p-6 sm:p-8" data-reveal>
+              <div class="flex items-center gap-3">
+                <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-gold-soft text-gold">
+                  <Icon name={s.kind === 'quran' ? 'book' : 'heart'} size={20} label={t(s.kind === 'quran' ? 'onam.quran' : 'onam.hadith')} />
+                </span>
+                <div class="min-w-0">
+                  <p class="leading-tight font-semibold">{pick(s.title, lang)}</p>
+                  {pick(s.context, lang) && <p class="mt-1 text-sm text-muted">{pick(s.context, lang)}</p>}
+                </div>
+              </div>
+              <blockquote class="mt-5 space-y-3 font-display text-[1.4rem] leading-[1.4] italic sm:text-[1.6rem]">
+                {text(s.text).map((p) => (
+                  <p>{p}</p>
+                ))}
+              </blockquote>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .wq-slide {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px);
+    transition:
+      opacity 0.6s var(--ease-out-soft),
+      transform 0.6s var(--ease-out-soft),
+      visibility 0s linear 0.6s;
+  }
+  .wq-slide[data-active] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.9s var(--ease-out-soft) 0.2s,
+      transform 0.9s var(--ease-out-soft) 0.2s,
+      visibility 0s;
+  }
+  .wq-track {
+    touch-action: pan-y;
+  }
+  .wq-dot[data-active] span {
+    width: 1.75rem;
+    background: var(--on-stage);
+  }
+  .wq-toggle .wq-i-play,
+  .wq-toggle[data-stopped] .wq-i-pause {
+    display: none;
+  }
+  .wq-toggle[data-stopped] .wq-i-play {
+    display: block;
+  }
+  /* JS бўлмаса фақат биринчи ҳикмат кўринади, тугмалар керак эмас */
+  :global(.no-js) .wq-controls {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wq-slide,
+    .wq-slide[data-active] {
+      transform: none;
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-wq]').forEach((root) => {
+    const slides = [...root.querySelectorAll<HTMLElement>('[data-wq-slide]')];
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-wq-dot]')];
+    const track = root.querySelector<HTMLElement>('[data-wq-track]')!;
+    const toggle = root.querySelector<HTMLButtonElement>('[data-wq-toggle]');
+    const n = slides.length;
+    if (n < 2) return;
+
+    // Ҳаракатни камайтириш ёқилган бўлса — ўзи айланмайди (▶ тугмаси билан ёқса бўлади)
+    let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let active = 0;
+    let hover = false;
+    let focus = false;
+    let inView = false;
+
+    const show = (i: number, byUser = false) => {
+      active = (i + n) % n;
+      slides.forEach((s, k) => s.toggleAttribute('data-active', k === active));
+      dots.forEach((d, k) => {
+        d.toggleAttribute('data-active', k === active);
+        d.setAttribute('aria-current', String(k === active));
+      });
+      if (byUser) track.setAttribute('aria-live', 'polite');
+    };
+    const syncToggle = () => {
+      if (!toggle) return;
+      toggle.toggleAttribute('data-stopped', stopped);
+      toggle.setAttribute('aria-label', (stopped ? toggle.dataset.labelPlay : toggle.dataset.labelPause) ?? '');
+    };
+
+    let timer = 0;
+    const restart = () => {
+      clearInterval(timer);
+      timer = window.setInterval(() => {
+        if (!stopped && !hover && !focus && inView && !document.hidden) show(active + 1);
+      }, 8000);
+    };
+
+    root.querySelector('[data-wq-prev]')?.addEventListener('click', () => (show(active - 1, true), restart()));
+    root.querySelector('[data-wq-next]')?.addEventListener('click', () => (show(active + 1, true), restart()));
+    dots.forEach((d, k) => d.addEventListener('click', () => (show(k, true), restart())));
+    toggle?.addEventListener('click', () => {
+      stopped = !stopped;
+      syncToggle();
+      restart();
+    });
+
+    track.addEventListener('mouseenter', () => (hover = true));
+    track.addEventListener('mouseleave', () => (hover = false));
+    root.addEventListener('focusin', () => (focus = true));
+    root.addEventListener('focusout', () => (focus = false));
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(active - 1, true), restart();
+      if (e.key === 'ArrowRight') show(active + 1, true), restart();
+    });
+
+    // Бармоқ билан суриш
+    let x0 = 0;
+    let y0 = 0;
+    track.addEventListener('pointerdown', (e) => ((x0 = e.clientX), (y0 = e.clientY)));
+    track.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - x0;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - y0)) show(active + (dx < 0 ? 1 : -1), true), restart();
+    });
+
+    new IntersectionObserver(([e]) => (inView = e.isIntersecting), { threshold: 0.4 }).observe(root);
+    syncToggle();
+    restart();
+  });
+</script>
